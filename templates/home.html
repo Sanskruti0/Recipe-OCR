@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YUMBOOK | HOME</title>
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='logo-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    <header>
+        <div class="header1">
+            <!-- Logo -->
+            <div class="logo">
+                <img class="logo-btn" src="{{ url_for('static', filename='icon0.svg') }}" alt="logo">
+            </div>
+            <!-- Nav Menu -->
+            <div class="nav-link">
+                <ul class="menu">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/recipes">My Recipes</a></li>
+                    <li><a href="/upload">Upload Recipe</a></li>
+                </ul>
+            </div>
+        </div>
+    </header>
+    <!-- Middle Section -->
+    <section class="mid-body">
+        <div class="welcome-para"><h1 class="welcome">Welcome to YUMBOOK</h1></div>
+        <!-- Image -->
+        <div class="body-img">
+            <img class="img-body" src="{{ url_for('static', filename='biryani50.png') }}" alt="Body image"> 
+        </div>
+    </section>
+    <!-- Paragraph Section -->
+    <section class="para">
+        <h1 class="para-ques">What's Cooking?</h1>
+        <p class="para-text">Discover the ultimate culinary companion with YUMBOOK! Here, you can save and manage all your favorite recipes 
+            in one convenient place. Whether you're a seasoned chef or just starting your cooking journey, our platform helps you keep track of your culinary creations, discover new dishes, 
+            and share your kitchen masterpieces. Get ready to explore, cook, and savor the joy of food like never before. Let's see what's cooking!</p>
+    </section>
+    <!-- Lower Section -->
+    <section class="lower-body">
+        <!-- Image -->
+        <img class="img-lb" src="{{ url_for('static', filename='spices.jpg') }}" alt="Lower body image">
+        <!-- Text -->
+        <div class="text-lb">
+            <h1>Let's get cooking.</h1>
+        </div>
+    </section>
+</body>
+</html>

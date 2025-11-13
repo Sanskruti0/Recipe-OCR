@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>YUMBOOK | UPLOAD RECIPE</title>
+    <link rel="shortcut icon" type="image/x-icon" href="{{ url_for('static', filename='logo-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+    
+    <header>
+        <div class="header1">
+            <!-- Logo -->
+            <div class="logo">
+                <img class="logo-btn" src="{{ url_for('static', filename='logo.svg') }}" alt="logo">
+            </div>
+            <!-- Nav Menu -->
+            <div class="nav-link">
+                <ul class="menu">
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/recipes">My Recipes</a></li>
+                    <li><a href="/upload">Upload Recipe</a></li>
+                </ul>
+            </div>
+        </div>
+    </header>
+    <main>
+        <section class="para">
+            <h1 class="para-ques">Upload Recipe</h1>
+            <form id="upload-form" enctype="multipart/form-data">
+                <label for="recipe-image">Choose an image of the recipe:</label>
+                <input type="file" id="recipe-image" name="recipe-image" accept="image/*" required>
+                <button type="submit">Upload and Process</button>
+            </form>
+            <div id="preview">
+                <h2>Extracted Recipe Details :</h2>
+                <textarea id="recipe-text" rows="10" cols="50"></textarea><br>
+                <label for="row-number">Row Number (leave blank to add a new row):</label>
+                <input type="number" id="row-number" name="row-number" min="0"><br>
+                <button id="save-button">Save Recipe</button>
+            </div>
+        </section>
+            <!-- Lower Section -->
+    <section class="lower-body">
+        <!-- Image -->
+        <img class="img-lb" src="{{ url_for('static', filename='spices.jpg') }}" alt="Lower body image">
+        <!-- Text -->
+        <div class="text-lb">
+            <h1>Let's get cooking.</h1>
+        </div>
+    </section>
+    </main>
+    <script>
+        document.getElementById('upload-form').addEventListener('submit', function(event) {
+            event.preventDefault();
+            const formData = new FormData();
+            formData.append('recipe-image', document.getElementById('recipe-image').files[0]);
+
+            fetch('/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('recipe-text').value = data.recipe;
+            });
+        });
+
+        document.getElementById('save-button').addEventListener('click', function() {
+            const recipe = document.getElementById('recipe-text').value;
+            const rowNumber = document.getElementById('row-number').value;
+            const data = {
+                recipe: recipe,
+                row: rowNumber ? parseInt(rowNumber) : null
+            };
+
+            fetch('/save_recipe', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    alert('Recipe saved successfully');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
