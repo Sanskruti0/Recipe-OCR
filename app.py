@@ -4,27 +4,52 @@ from werkzeug.utils import secure_filename
 import cv2
 import pytesseract
 import openpyxl
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
 
 app = Flask(__name__)
 
 # Path to the Excel file
 excel_file = 'recipes.xlsx'
 
-# save recipe to Excel
-def save_recipe_to_excel(recipe, row=None):
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.webp', '.bmp', '.tif', '.tiff'}
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # reject uploads over 5 MB
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# Set TESSERACT_CMD if Tesseract is not on PATH
+windows_tesseract = r'C:/Program Files/Tesseract-OCR/tesseract.exe'
+if os.environ.get('TESSERACT_CMD'):
+    pytesseract.pytesseract.tesseract_cmd = os.environ['TESSERACT_CMD']
+elif os.path.exists(windows_tesseract):
+    pytesseract.pytesseract.tesseract_cmd = windows_tesseract
+
+# create the Excel file with its header if it is missing
+def ensure_excel():
     if not os.path.exists(excel_file):
         wb = openpyxl.Workbook()
         ws = wb.active
         ws.title = "Recipes"
         ws.append(['Recipe'])
         wb.save(excel_file)
+
+# save recipe to Excel
+def save_recipe_to_excel(recipe, row=None):
+    ensure_excel()
     wb = openpyxl.load_workbook(excel_file)
     ws = wb.active
-    if row is not None and row < ws.max_row:
-        ws.cell(row=row+2, column=1, value=recipe)  
-    else:
-        ws.append([recipe])
+    target = ws.max_row + 1 if row is None else row + 2
+    cell = ws.cell(row=target, column=1, value=recipe)
+    cell.data_type = 's'  # store as text, never as a formula
     wb.save(excel_file)
+
+def recipe_count():
+    ensure_excel()
+    return openpyxl.load_workbook(excel_file).active.max_row - 1
+
+@app.errorhandler(413)
+def file_too_large(error):
+    return jsonify({'error': 'Image must be under 5 MB'}), 413
+
 
 # Home page
 @app.route('/')
@@ -59,37 +84,36 @@ def upload_recipe():
         return jsonify({'error': 'No file uploaded'}), 400
 
     file = request.files['recipe-image']
-    filename = secure_filename(file.filename)
-    filepath = os.path.join('uploads', filename)
+    filename = secure_filename(file.filename or '')
+    if os.path.splitext(filename)[1].lower() not in ALLOWED_EXTENSIONS:
+        return jsonify({'error': 'Please upload an image file'}), 400
+    filepath = os.path.join(UPLOAD_FOLDER, filename)
     file.save(filepath)
 
     # Perform OCR
     image = cv2.imread(filepath)
-    pytesseract.pytesseract.tesseract_cmd = r'C:/Program Files/Tesseract-OCR/tesseract.exe'
-    text = pytesseract.image_to_string(image)
+    if image is None:
+        return jsonify({'error': 'Could not read that image'}), 400
+    text = pytesseract.image_to_string(cv2.cvtColor(image, cv2.COLOR_BGR2RGB))
 
     return jsonify({'recipe': text})
 
 # Save edited recipe
 @app.route('/save_recipe', methods=['POST'])
 def save_edited_recipe():
-    data = request.get_json()
-    recipe = data.get('recipe')
-    row = data.get('row', None)
-    if row is not None:
-        row = int(row)
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not isinstance(data.get('recipe'), str):
+        return jsonify({'error': 'Recipe text is required'}), 400
+    recipe = ILLEGAL_CHARACTERS_RE.sub('', data['recipe']).strip()
+    if not recipe:
+        return jsonify({'error': 'Recipe text is required'}), 400
+    row = data.get('row')
+    if row is not None and (type(row) is not int or not 0 <= row < recipe_count()):
+        return jsonify({'error': 'No recipe at that row number'}), 400
     save_recipe_to_excel(recipe, row)
     return jsonify({'status': 'success'})
 
 
-
 if __name__ == '__main__':
-    if not os.path.exists('uploads'):
-        os.makedirs('uploads')
-    if not os.path.exists(excel_file):
-        wb = openpyxl.Workbook()
-        ws = wb.active
-        ws.title = "Recipes"
-        ws.append(['Recipe'])
-        wb.save(excel_file)
-    app.run(debug=True)
+    ensure_excel()
+    app.run(debug=os.environ.get('FLASK_DEBUG') == '1')
