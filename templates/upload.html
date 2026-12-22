@@ -65,6 +65,10 @@
             })
             .then(response => response.json())
             .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                    return;
+                }
                 document.getElementById('recipe-text').value = data.recipe;
             });
         });
@@ -88,6 +92,8 @@
             .then(data => {
                 if (data.status === 'success') {
                     alert('Recipe saved successfully');
+                } else {
+                    alert(data.error);
                 }
             });
         });

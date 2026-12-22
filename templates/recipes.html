@@ -50,7 +50,8 @@
             const recipeList = document.getElementById('recipes');
             data.forEach(recipe => {
                 const listItem = document.createElement('li');
-                listItem.innerHTML = recipe.recipe.replace(/\n/g, '<br>');
+                listItem.textContent = recipe.recipe;
+                listItem.style.whiteSpace = 'pre-wrap';
                 recipeList.appendChild(listItem);
             });
         });
